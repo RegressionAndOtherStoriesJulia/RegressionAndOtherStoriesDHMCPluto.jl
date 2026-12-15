@@ -48,7 +48,7 @@ loads the CmdStan extension of the support package). The notebook ends with
 | `y ~ categorical_logit(s);` | `sum(k -> categorical_logit_lpmf(k, s), y)` |
 
 `binomial_logit_lpmf`, `poisson_log_lpmf` and `categorical_logit_lpmf` come with
-StatisticalRethinkingDHMCPlutoSupport. They work on the scale of the linear predictor, as Stan's functions do. Do not
+RegressionAndOtherStories.jl (through the support package). They work on the scale of the linear predictor, as Stan's functions do. Do not
 use `logpdf(Binomial(n, logistic(eta)), k)` instead: during warmup `logistic(eta)` can
 round to exactly 1 and `Binomial` then throws an error.
 
