@@ -23,8 +23,8 @@ The table lists each CmdStan notebook; ticked notebooks are translated, with the
 | 11.02-Cross validation | [x] kid_fit_3n, m11.r2, the weak and horseshoe k-fold models (ReverseDiff), compared with Stan (largest \|z\| 0.098); elpd_loo −1876.0, −1880.3, −1914.7 [book −1876.1, −1879.9, −1914.9], loo_compare(3, 4) 3.4 (2.8) [3.6 (2.6)]; 10-fold −152.9, horseshoe better by 24.7 (5.6), as the CmdStan notebook |
 | 12.01-Transformations and regression | [x] lm_draws, compared with Stan for earn_fit, logmodel_2 and gay_binned (largest \|z\| 0.024); logmodel_2 = 7.98 + 0.024 height + 0.37 male, sigma 0.87, as the book |
 | 12.02-Building models and priors for coefficients | [x] the two branches of stan12_reg (normal priors, regularized horseshoe; ReverseDiff), compared with Stan for mesq_fit_2 and st_fit1 to st_fit3 (largest \|z\| 0.045) |
-| 13.01-Logistic regression | [ ] not yet translated |
-| 13.02-Logistic regression, arsenic wells | [ ] not yet translated |
+| 13.01-Logistic regression | [x] the logistic regression (logit_draws), compared with Stan for fit_1, simple_1 (intercept only) and simple_3 (largest \|z\| 0.056); fit_1 intercept −1.41 [book −1.40] |
+| 13.02-Logistic regression, arsenic wells | [x] compared with Stan for well_fit_1 and well_fit_3 (largest \|z\| 0.043); well_fit_3 = 0.00 − 0.90 dist100 + 0.46 arsenic, as the book |
 | 14.01-Working with logistic regression | [ ] not yet translated |
 | 14.02-Average predictive comparisons, residuals and separation | [ ] not yet translated |
 | 15.01-Poisson, negative binomial and binomial regression | [ ] not yet translated |
