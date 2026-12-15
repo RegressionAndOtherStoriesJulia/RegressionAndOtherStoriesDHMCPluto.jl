@@ -42,6 +42,6 @@ The table lists each CmdStan notebook; ticked notebooks are translated, with the
 | 21.01-Instrumental variables | [x] lm_draws and iv_draws (bivariate normal IV), compared with Stan for fit_3a, iv_a, iv_b (largest \|z\| 0.038) |
 | 21.02-Regression discontinuity and within-group comparisons | [x] lm_draws and iv_draws, compared with Stan for fit_1b, fit_3b, iv_rd (largest \|z\| 0.059); the Pluto run needs JULIA_NUM_GC_THREADS=1 on Julia 1.13.4 |
 | 22-Advanced regression and multilevel models | [x] golf logistic and trigonometric models, P-spline, hibbs and the 100-predictor logit, compared with Stan (largest \|z\| 0.055); golf σ 0.0267 ± 0.0004 as the book |
-| Appendix A | [ ] not yet translated |
+| Appendix A | [x] a7 maximised with dhmc_quap, compared with Stan optimize |
 
 Notebooks without Stan models (for example appendix A and parts of chapters 1 to 6) will be ported with their code unchanged.
