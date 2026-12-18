@@ -23,7 +23,9 @@ programs themselves are run at the end of the notebook with
 `compare_with_stan`, to compare the posteriors. These cells only run when
 `compare_stan` is `true` (the environment variable `ROS_STAN=true`, or set it
 in its cell); only then is CmdStan.jl loaded (`using CmdStan`, which also
-loads the CmdStan extension of the support package). The notebook ends with
+loads the CmdStan extension of the support package). This project doesn't
+depend on CmdStan.jl: it comes from the default environment, which Julia
+stacks on the project's environment. The notebook ends with
 `stan_timing`, the elapsed times of both runs:
 
 * `dhmc_s`: the DynamicHMC run, 4 chains one after another. The first run of
