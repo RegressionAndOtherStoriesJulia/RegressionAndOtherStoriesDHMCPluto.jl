@@ -99,11 +99,12 @@ begin
 			sum(logpdf.(Normal.(0, 2.5m.sy ./ m.sx), beta)) + logpdf(Exponential(m.sy), sigma)
 		lp + sum(logpdf.(Normal.(alpha .+ m.X * beta, sigma), m.y))
 	end
+	t_lm(K) = as((alpha = asℝ, beta = as(Vector, K), sigma = asℝ₊))
 end;
 
 # ╔═╡ fc95b86e-7847-4b41-9391-d5dea16481ce
 function lm_draws(X, y; seed = nothing)
-	t = as((alpha = asℝ, beta = as(Vector, size(X, 2)), sigma = asℝ₊))
+	t = t_lm(size(X, 2))
 	post = posterior_df(dhmc_sample(LM(X, y), t; rng = Xoshiro(something(seed, 1))))
 	post
 end
@@ -193,12 +194,13 @@ begin
 			logpdf(Exponential(sT), sigma[1]) + logpdf(Exponential(sy), sigma[2])
 		lp + binormal_loglik(m.T .- a1 .- m.X1 * b1, m.y .- a2 .- m.X2 * b2, sigma[1], sigma[2], rho)
 	end
+	t_iv(K1, K2) = as((a1 = asℝ, b1 = as(Vector, K1), a2 = asℝ, b2 = as(Vector, K2),
+		sigma = as(Vector, asℝ₊, 2), rho = as(Real, -1, 1)))
 end;
 
 # ╔═╡ 2f71fbf0-33c0-43b8-80e0-8c66462255fc
 function iv_draws(data; seed = nothing)
-	t = as((a1 = asℝ, b1 = as(Vector, data.K1), a2 = asℝ, b2 = as(Vector, data.K2),
-		sigma = as(Vector, asℝ₊, 2), rho = as(Real, -1, 1)))
+	t = t_iv(data.K1, data.K2)
 	posterior_df(dhmc_sample(IV(data.X1, data.X2, data.T, data.y), t; rng = Xoshiro(something(seed, 1))))
 end
 

@@ -104,13 +104,16 @@ begin
 		end
 		lp
 	end
+	t_count(K, nb) = nb ?
+		as((alpha = asℝ, beta = as(Vector, K), phi = asℝ₊)) :
+		as((alpha = asℝ, beta = as(Vector, K)))
 end;
 
 # ╔═╡ dd171f5f-d946-49f7-9819-f95e8598480e
 function count_draws(data; seed = nothing)
 	K = data.K
 	m = Count(data.X, data.y, data.log_exposure, data.nb == 1, data.beta_sd, vec(mean(data.X; dims = 1)))
-	t = data.nb == 1 ? as((alpha = asℝ, beta = as(Vector, K), phi = asℝ₊)) : as((alpha = asℝ, beta = as(Vector, K)))
+	t = t_count(K, data.nb == 1)
 	post = posterior_df(dhmc_sample(m, t; rng = Xoshiro(something(seed, 1))))
 	data.nb == 1 && rename!(post, "phi" => "phi.1")   # Stan's name of the one-element array
 	post
@@ -353,12 +356,13 @@ begin
 		logpdf(Normal(0, 2.5), alpha + mean(m.x) * beta) + logpdf(Normal(0, 2.5 / std(m.x)), beta) +
 			sum(binomial_logit_lpmf.(m.y, m.n, eta))
 	end
+	t15_binomial = as((alpha = asℝ, beta = asℝ))
 end;
 
 # ╔═╡ 84082ce3-376d-42ad-9aa3-e72ebbdd4e62
 fit_basketball = let
 	post = posterior_df(dhmc_sample(Binom(basketball.height, basketball.n, basketball.y),
-		as((alpha = asℝ, beta = asℝ)); rng = Xoshiro(5)))
+		t15_binomial; rng = Xoshiro(5)))
 	(post = post, ms = model_summary(post, ["alpha", "beta"]))
 end;
 

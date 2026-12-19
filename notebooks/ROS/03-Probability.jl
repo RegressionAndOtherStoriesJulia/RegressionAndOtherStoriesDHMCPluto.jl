@@ -143,25 +143,25 @@ model {
 	r ~ normal(mu, sigma);
 }";
 
+# ╔═╡ 595ce51e-a3ae-4ea2-8dbe-9fd14bc7e153
+begin
+	struct M3_1
+		m::Vector{Float64}   # log mass
+		r::Vector{Float64}   # log metabolic rate
+	end
+	function (m::M3_1)(θ)
+		(; a, b, sigma) = θ
+		lp = logpdf(Normal(0, 5), a) + logpdf(Normal(0, 5), b) + logpdf(Exponential(1), sigma)
+		lp + sum(logpdf.(Normal.(a .+ b .* m.m, sigma), m.r))
+	end
+	t3_1 = as((a = asℝ, b = asℝ, sigma = asℝ₊))
+end;
+
 # ╔═╡ 9a1fcc94-b89f-4444-a6d8-585ad5d97914
 md"
 !!! note
 
 `sigma` has no lower bound in this Stan program, but its exponential prior is zero for negative values, so Stan rejects them. The translation declares `sigma` positive, which gives the same posterior."
-
-# ╔═╡ 595ce51e-a3ae-4ea2-8dbe-9fd14bc7e153
-begin
-	struct M3_1
-		log_mass::Vector{Float64}
-		log_rate::Vector{Float64}
-	end
-	function (m::M3_1)(θ)
-		(; a, b, sigma) = θ
-		lp = logpdf(Normal(0, 5), a) + logpdf(Normal(0, 5), b) + logpdf(Exponential(1), sigma)
-		lp + sum(logpdf.(Normal.(a .+ b .* m.log_mass, sigma), m.log_rate))
-	end
-	t3_1 = as((a = asℝ, b = asℝ, sigma = asℝ₊))
-end;
 
 # ╔═╡ 40854755-979f-45aa-85da-0b1a621d33c0
 begin
@@ -475,8 +475,8 @@ end
 # ╟─a25ab279-3358-4030-95e9-6e4a40a9ccd6
 # ╠═4fffa589-79ee-48e5-9a2a-eba3bd361082
 # ╠═99eeda55-dcd3-46cf-bad1-4b7b65621139
-# ╟─9a1fcc94-b89f-4444-a6d8-585ad5d97914
 # ╠═595ce51e-a3ae-4ea2-8dbe-9fd14bc7e153
+# ╟─9a1fcc94-b89f-4444-a6d8-585ad5d97914
 # ╠═40854755-979f-45aa-85da-0b1a621d33c0
 # ╠═f160e9a6-08e6-4163-960b-0380a598d9dc
 # ╠═5a34151a-9bdd-4401-9dba-71be5bda01ba

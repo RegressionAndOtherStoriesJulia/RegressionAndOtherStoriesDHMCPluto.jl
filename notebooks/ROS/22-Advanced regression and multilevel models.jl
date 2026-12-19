@@ -96,37 +96,23 @@ model {
 	y ~ binomial_logit(n, a + b * x);
 }";
 
-# ╔═╡ a40e5bdf-e000-4d59-b986-382003107b42
-golf_data = (J = nrow(golf), n = golf.n, x = Float64.(golf.x), y = golf.y);
-
 # ╔═╡ beb49f9f-2bab-4d8d-832f-7393e4f790e8
 begin
-	# The golf models: binomial with flat priors, as stan22_golf_logistic and stan22_golf_trig;
-	# in the trig model p = 2 Phi(asin((R - r) / x) / sigma) - 1, the chance the angle is small enough
-	golf_trig_p(x, sigma, r, R) = 2cdf(Normal(), asin((R - r) / x) / sigma) - 1
-
+	# stan22_golf_logistic: binomial with flat priors on a and b
 	struct GolfLogistic
 		n::Vector{Int}
 		x::Vector{Float64}
 		y::Vector{Int}
 	end
 	(m::GolfLogistic)(θ) = sum(binomial_logit_lpmf.(m.y, m.n, θ.a .+ θ.b .* m.x))
-
-	struct GolfTrig
-		n::Vector{Int}
-		x::Vector{Float64}
-		y::Vector{Int}
-		r::Float64
-		R::Float64
-	end
-	function (m::GolfTrig)(θ)
-		p = golf_trig_p.(m.x, θ.sigma, m.r, m.R)
-		sum(m.y .* log.(p) .+ (m.n .- m.y) .* log1p.(-p))   # binomial, without the binomial coefficient
-	end
+	t22_golf_logistic = as((a = asℝ, b = asℝ))
 end;
 
+# ╔═╡ a40e5bdf-e000-4d59-b986-382003107b42
+golf_data = (J = nrow(golf), n = golf.n, x = Float64.(golf.x), y = golf.y);
+
 # ╔═╡ 9cdede74-2858-4284-a9ba-e6cf1c561244
-fit_logistic = dhmc_sample(GolfLogistic(golf_data.n, golf_data.x, golf_data.y), as((a = asℝ, b = asℝ)); rng = Xoshiro(1));
+fit_logistic = dhmc_sample(GolfLogistic(golf_data.n, golf_data.x, golf_data.y), t22_golf_logistic; rng = Xoshiro(1));
 
 # ╔═╡ 30f19d43-8fb9-4a58-82eb-c2aab80cd4f0
 post_logistic = posterior_df(fit_logistic);
@@ -171,9 +157,28 @@ generated quantities {
 	real sigma_degrees = sigma * 180 / pi();
 }";
 
+# ╔═╡ 45043413-029d-46db-875f-00cc927ebda7
+begin
+	# stan22_golf_trig: a flat prior on sigma; p = 2 Phi(asin((R - r) / x) / sigma) - 1, the chance the angle is small enough
+	golf_trig_p(x, sigma, r, R) = 2cdf(Normal(), asin((R - r) / x) / sigma) - 1
+
+	struct GolfTrig
+		n::Vector{Int}
+		x::Vector{Float64}
+		y::Vector{Int}
+		r::Float64
+		R::Float64
+	end
+	function (m::GolfTrig)(θ)
+		p = golf_trig_p.(m.x, θ.sigma, m.r, m.R)
+		sum(m.y .* log.(p) .+ (m.n .- m.y) .* log1p.(-p))   # binomial, without the binomial coefficient
+	end
+	t22_golf_trig = as((sigma = asℝ₊,))
+end;
+
 # ╔═╡ 11adfb99-aa61-4280-8d35-8fe1d1842e7a
 # a golf ball and hole have diameters of 1.68 and 4.25 inches; distances are in feet
-fit_trig = dhmc_sample(GolfTrig(golf_data.n, golf_data.x, golf_data.y, (1.68 / 2) / 12, (4.25 / 2) / 12), as((sigma = asℝ₊,)); rng = Xoshiro(2));
+fit_trig = dhmc_sample(GolfTrig(golf_data.n, golf_data.x, golf_data.y, (1.68 / 2) / 12, (4.25 / 2) / 12), t22_golf_trig; rng = Xoshiro(2));
 
 # ╔═╡ 52758da3-c71c-4e03-a69f-981803e0c377
 post_trig = let
@@ -341,6 +346,7 @@ begin
 		logpdf(Normal(0, 2.5), alpha) + sum(logpdf.(Normal(), beta_raw)) + logpdf(Normal(0, 1), tau) +
 			sum(binomial_logit_lpmf.(m.y, m.n, alpha .+ m.B * pspline_beta(beta_raw, tau)))
 	end
+	t_pspline(K) = as((alpha = asℝ, beta_raw = as(Vector, K), tau = asℝ₊))
 end;
 
 # ╔═╡ 7b6cf440-d513-4a6f-8826-5570740e7dac
@@ -348,7 +354,7 @@ gay_spline_fits = map(enumerate(gay)) do (j, g)
 	B = bspline_basis(Float64.(g.age), range(18, 91; length=12))
 	post = let   # Stan used delta = 0.95
 		stages = default_warmup_stages(; stepsize_adaptation = DualAveraging(δ = 0.95))
-		posterior_df(dhmc_sample(PSpline(B, g.y, g.n), as((alpha = asℝ, beta_raw = as(Vector, size(B, 2)), tau = asℝ₊));
+		posterior_df(dhmc_sample(PSpline(B, g.y, g.n), t_pspline(size(B, 2));
 			rng = Xoshiro(10 + j), warmup_stages = stages))
 	end
 	K = size(B, 2)
@@ -436,11 +442,12 @@ begin
 			sum(logpdf.(Normal.(0, 2.5m.sy ./ m.sx), beta)) + logpdf(Exponential(m.sy), sigma)
 		lp + sum(logpdf.(Normal.(alpha .+ m.X * beta, sigma), m.y))
 	end
+	t_lm(K) = as((alpha = asℝ, beta = as(Vector, K), sigma = asℝ₊))
 end;
 
 # ╔═╡ cfdb80ea-6a64-4601-8781-3450bf243efd
 function lm_draws(X, y; seed = nothing)
-	t = as((alpha = asℝ, beta = as(Vector, size(X, 2)), sigma = asℝ₊))
+	t = t_lm(size(X, 2))
 	post = posterior_df(dhmc_sample(LM(X, y), t; rng = Xoshiro(something(seed, 1))))
 	post
 end
@@ -598,8 +605,8 @@ end
 # ╠═992674be-a557-42a3-90c0-5421c6050d3d
 # ╟─ce2a6d01-113c-4b6b-94e8-e01fd5b65e94
 # ╠═61c325dd-8aec-4d1f-8bd6-7a45bf9703c7
-# ╠═a40e5bdf-e000-4d59-b986-382003107b42
 # ╠═beb49f9f-2bab-4d8d-832f-7393e4f790e8
+# ╠═a40e5bdf-e000-4d59-b986-382003107b42
 # ╠═9cdede74-2858-4284-a9ba-e6cf1c561244
 # ╠═30f19d43-8fb9-4a58-82eb-c2aab80cd4f0
 # ╠═39a7c2d0-d1e6-4d3b-81a1-bf2970168395
@@ -607,6 +614,7 @@ end
 # ╠═ab1c01c4-6a1c-46c7-af95-74fbfc9ffcd8
 # ╟─4ab02880-ebce-4975-aead-b1dfe6817968
 # ╠═c1882b64-cd85-4d2a-bb17-0382f9490e85
+# ╠═45043413-029d-46db-875f-00cc927ebda7
 # ╠═11adfb99-aa61-4280-8d35-8fe1d1842e7a
 # ╠═52758da3-c71c-4e03-a69f-981803e0c377
 # ╟─f530b29d-0924-4536-a699-b0cebd26c60c

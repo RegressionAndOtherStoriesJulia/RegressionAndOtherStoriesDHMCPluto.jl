@@ -99,11 +99,12 @@ begin
 			sum(logpdf.(Normal.(0, 2.5m.sy ./ m.sx), beta)) + logpdf(Exponential(m.sy), sigma)
 		lp + sum(logpdf.(Normal.(alpha .+ m.X * beta, sigma), m.y))
 	end
+	t_lm(K) = as((alpha = asℝ, beta = as(Vector, K), sigma = asℝ₊))
 end;
 
 # ╔═╡ 29832524-e290-48ef-ac8b-e15ede8c7613
 function lm_draws(X, y; seed = nothing)
-	t = as((alpha = asℝ, beta = as(Vector, size(X, 2)), sigma = asℝ₊))
+	t = t_lm(size(X, 2))
 	post = posterior_df(dhmc_sample(LM(X, y), t; rng = Xoshiro(something(seed, 1))))
 	post
 end
@@ -166,11 +167,12 @@ begin
 		lp = logpdf(Normal(0, 2.5), alpha + m.mx' * beta) + sum(logpdf.(Normal.(m.beta_mu, m.beta_sd), beta))
 		lp + sum(m.y .* eta .- log1pexp.(eta))
 	end
+	t_logit(K) = as((alpha = asℝ, beta = as(Vector, K)))
 end;
 
 # ╔═╡ cc157d0b-a8ea-4949-97c4-732967791898
 function logit_draws(data; seed = nothing)
-	t = as((alpha = asℝ, beta = as(Vector, size(data.X, 2))))
+	t = t_logit(size(data.X, 2))
 	m = Logit(data.X, data.y, data.beta_mu, data.beta_sd)
 	posterior_df(dhmc_sample(m, t; rng = Xoshiro(something(seed, 1))))
 end

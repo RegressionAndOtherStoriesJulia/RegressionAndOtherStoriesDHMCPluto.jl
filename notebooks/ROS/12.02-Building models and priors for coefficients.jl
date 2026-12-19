@@ -116,15 +116,16 @@ begin
 		mx::Vector{Float64}
 		my::Float64
 		sy::Float64
-		scale::Vector{Float64}
+		beta_scale::Vector{Float64}
 	end
 	function (m::RegNormal)(θ)
 		(; alpha, beta, sigma) = θ
 		lp = logpdf(Normal(m.my, 2.5m.sy), alpha + m.mx' * beta) + logpdf(Exponential(m.sy), sigma) +
-			sum(logpdf.(Normal.(0, m.scale), beta))
+			sum(logpdf.(Normal.(0, m.beta_scale), beta))
 		r = m.y .- alpha .- m.X * beta
 		lp - length(r) * log(sigma) - sum(abs2, r) / (2sigma^2)   # the normal likelihood, constant dropped
 	end
+	t_reg_normal(K) = as((alpha = asℝ, beta = as(Vector, K), sigma = asℝ₊))
 
 	# rstanarm's hs() prior: beta from z, lambda, tau and caux
 	function hs_beta(z, lambda, tau, caux; slab_scale)
@@ -151,6 +152,7 @@ begin
 		r = m.y .- alpha .- m.X * beta
 		lp - length(r) * log(sigma) - sum(abs2, r) / (2sigma^2)
 	end
+	t_reg_hs(K) = as((alpha = asℝ, z = as(Vector, K), lambda = as(Vector, asℝ₊, K), tau = asℝ₊, caux = asℝ₊, sigma = asℝ₊))
 end;
 
 # ╔═╡ 98d4b94b-0063-45e5-933a-caab1562a989
@@ -161,9 +163,8 @@ function reg_draws(data; seed = nothing)
 	post = let
 		mx, my, sy = vec(mean(X; dims = 1)), mean(y), std(y)
 		model, t = data.use_hs == 1 ?
-			(RegHS(X, y, mx, my, sy, data.global_scale, data.slab_scale, data.slab_df),
-				as((alpha = asℝ, z = as(Vector, K), lambda = as(Vector, asℝ₊, K), tau = asℝ₊, caux = asℝ₊, sigma = asℝ₊))) :
-			(RegNormal(X, y, mx, my, sy, data.beta_scale), as((alpha = asℝ, beta = as(Vector, K), sigma = asℝ₊)))
+			(RegHS(X, y, mx, my, sy, data.global_scale, data.slab_scale, data.slab_df), t_reg_hs(K)) :
+			(RegNormal(X, y, mx, my, sy, data.beta_scale), t_reg_normal(K))
 		stages = default_warmup_stages(; stepsize_adaptation = DualAveraging(δ = 0.95))
 		# ReverseDiff with a compiled tape: faster than ForwardDiff for the 26 predictors of the student data
 		posterior_df(dhmc_sample(model, t; rng = Xoshiro(something(seed, 1)), warmup_stages = stages, ad = :ReverseDiff))

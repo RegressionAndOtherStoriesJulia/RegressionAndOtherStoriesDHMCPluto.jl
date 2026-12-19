@@ -89,11 +89,12 @@ begin
 		lp = logpdf(Normal(0, 2.5), alpha + m.mx' * beta) + sum(logpdf.(Normal.(m.beta_mu, m.beta_sd), beta))
 		lp + sum(m.y .* eta .- log1pexp.(eta))
 	end
+	t_logit(K) = as((alpha = asℝ, beta = as(Vector, K)))
 end;
 
 # ╔═╡ 7296c1b6-f7f6-4ce3-bc9e-b81a572e616a
 function logit_draws(data; seed = nothing)
-	t = as((alpha = asℝ, beta = as(Vector, size(data.X, 2))))
+	t = t_logit(size(data.X, 2))
 	m = Logit(data.X, data.y, data.beta_mu, data.beta_sd)
 	posterior_df(dhmc_sample(m, t; rng = Xoshiro(something(seed, 1))))
 end

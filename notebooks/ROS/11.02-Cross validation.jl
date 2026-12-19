@@ -98,11 +98,12 @@ begin
 			sum(logpdf.(Normal.(0, 2.5m.sy ./ m.sx), beta)) + logpdf(Exponential(m.sy), sigma)
 		lp + sum(logpdf.(Normal.(alpha .+ m.X * beta, sigma), m.y))
 	end
+	t_lm(K) = as((alpha = asℝ, beta = as(Vector, K), sigma = asℝ₊))
 end;
 
 # ╔═╡ c4868b2d-bb85-4c7f-8fe3-284160a320d2
 function lm_draws(X, y; seed = nothing, log_lik = true)
-	t = as((alpha = asℝ, beta = as(Vector, size(X, 2)), sigma = asℝ₊))
+	t = t_lm(size(X, 2))
 	post = posterior_df(dhmc_sample(LM(X, y), t; rng = Xoshiro(something(seed, 1))))
 	if log_lik
 		B = Float64[post[s, "beta.$k"] for s in 1:nrow(post), k in 1:size(X, 2)]   # also for no predictors
@@ -517,6 +518,27 @@ generated quantities {
 		log_lik_test[n] = normal_lpdf(y_test[n] | alpha + X_test[n] * beta, sigma);
 }";
 
+# ╔═╡ 8e23cead-b655-4570-bb8f-71bd41885fc5
+begin
+	# The weak-prior model of stan11_weak: normal(0, 10) on the coefficients
+	struct Weak
+		X::Matrix{Float64}
+		y::Vector{Float64}
+		mx::Vector{Float64}
+		my::Float64
+		sy::Float64
+	end
+	Weak(X, y) = Weak(X, y, vec(mean(X; dims = 1)), mean(y), std(y))
+	function (m::Weak)(θ)
+		(; alpha, beta, sigma) = θ
+		lp = logpdf(Normal(m.my, 2.5m.sy), alpha + m.mx' * beta) + sum(logpdf.(Normal(0, 10), beta)) +
+			logpdf(Exponential(m.sy), sigma)
+		r = m.y .- alpha .- m.X * beta
+		lp - length(r) * log(sigma) - sum(abs2, r) / (2sigma^2)   # the normal likelihood, constant dropped
+	end
+	m11_weak = (model = Weak, t = K -> as((alpha = asℝ, beta = as(Vector, K), sigma = asℝ₊)))
+end;
+
 # ╔═╡ e90e682f-43fc-46a7-a9a3-37ea6ac60dbc
 stan11_hs = "
 data {
@@ -565,27 +587,6 @@ generated quantities {
 	for (n in 1:N_test)
 		log_lik_test[n] = normal_lpdf(y_test[n] | alpha + X_test[n] * beta, sigma);
 }";
-
-# ╔═╡ 8e23cead-b655-4570-bb8f-71bd41885fc5
-begin
-	# The weak-prior model of stan11_weak: normal(0, 10) on the coefficients
-	struct Weak
-		X::Matrix{Float64}
-		y::Vector{Float64}
-		mx::Vector{Float64}
-		my::Float64
-		sy::Float64
-	end
-	Weak(X, y) = Weak(X, y, vec(mean(X; dims = 1)), mean(y), std(y))
-	function (m::Weak)(θ)
-		(; alpha, beta, sigma) = θ
-		lp = logpdf(Normal(m.my, 2.5m.sy), alpha + m.mx' * beta) + sum(logpdf.(Normal(0, 10), beta)) +
-			logpdf(Exponential(m.sy), sigma)
-		r = m.y .- alpha .- m.X * beta
-		lp - length(r) * log(sigma) - sum(abs2, r) / (2sigma^2)   # the normal likelihood, constant dropped
-	end
-	m11_weak = (model = Weak, t = K -> as((alpha = asℝ, beta = as(Vector, K), sigma = asℝ₊)))
-end;
 
 # ╔═╡ 46bbc5d2-0f64-4ec9-a22f-363ba9b390fb
 begin
@@ -836,8 +837,8 @@ end
 # ╠═49a7af71-9e0a-4b26-9788-6c271614692d
 # ╟─2541689c-e418-476f-b247-815287a5de7c
 # ╠═b1a9d904-1d8a-4ad1-91bd-8b3ae2e19476
-# ╠═e90e682f-43fc-46a7-a9a3-37ea6ac60dbc
 # ╠═8e23cead-b655-4570-bb8f-71bd41885fc5
+# ╠═e90e682f-43fc-46a7-a9a3-37ea6ac60dbc
 # ╠═46bbc5d2-0f64-4ec9-a22f-363ba9b390fb
 # ╠═847aed98-a8d8-450d-82f2-a7046e1b790c
 # ╠═efbda4a8-4b87-42f8-8cef-e4ff1d476cad

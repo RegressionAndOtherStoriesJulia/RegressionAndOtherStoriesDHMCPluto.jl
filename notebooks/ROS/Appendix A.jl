@@ -20,6 +20,9 @@ begin
 	using RegressionAndOtherStoriesDHMCPlutoSupport
 end
 
+# ╔═╡ b9f119cd-4a71-490b-8d1c-95a9fea11aa5
+md"###### The Stan program of the RegressionAndOtherStoriesCmdStanPluto notebook, maximized with DynamicHMC.jl's mode finder (`dhmc_quap`) instead of Stan's optimize; Stan's result is shown at the end of the notebook."
+
 # ╔═╡ 4e858c0e-af1b-44fa-9e9b-663ade98ab1b
 stan_a7 = "
 parameters {
@@ -29,9 +32,6 @@ model {
 	target += 15 + 10*x - 2*x^2;
 }
 ";
-
-# ╔═╡ b9f119cd-4a71-490b-8d1c-95a9fea11aa5
-md"###### The Stan program of the RegressionAndOtherStoriesCmdStanPluto notebook, maximized with DynamicHMC.jl's mode finder (`dhmc_quap`) instead of Stan's optimize; Stan's result is shown at the end of the notebook."
 
 # ╔═╡ 71e502d8-6faa-4336-b13f-0d617f2f987b
 begin
@@ -111,8 +111,8 @@ end
 # ╠═c14a1548-e1a8-11ec-1929-b7d3e09b5073
 # ╠═b946d309-326d-4439-8833-1e663debd3a8
 # ╠═6fd3283b-4e12-4b39-96ac-958dfbdb7d4f
-# ╠═4e858c0e-af1b-44fa-9e9b-663ade98ab1b
 # ╟─b9f119cd-4a71-490b-8d1c-95a9fea11aa5
+# ╠═4e858c0e-af1b-44fa-9e9b-663ade98ab1b
 # ╠═71e502d8-6faa-4336-b13f-0d617f2f987b
 # ╠═40d7fb2c-581c-496f-a967-1fac1f73b1d5
 # ╠═287fa913-1eaa-4828-bf5c-8ad6655b60c7

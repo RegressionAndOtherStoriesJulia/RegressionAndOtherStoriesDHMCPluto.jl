@@ -95,8 +95,9 @@ begin
 		logpdf(Normal(0, 2.5), alpha + mx' * beta) + sum(logpdf.(Normal.(0, 2.5 ./ sx), beta)) +
 			sum(ifelse.(m.y .== 1, logcdf.(Normal(), eta), logccdf.(Normal(), eta)))
 	end
+	t_probit(K) = as((alpha = asℝ, beta = as(Vector, K)))
 	probit_draws(X, y; seed) = posterior_df(dhmc_sample(Probit(X, y),
-		as((alpha = asℝ, beta = as(Vector, size(X, 2)))); rng = Xoshiro(seed)))
+		t_probit(size(X, 2)); rng = Xoshiro(seed)))
 end;
 
 # ╔═╡ 08470703-1d50-4776-bc57-f63889d3d290
@@ -247,6 +248,7 @@ begin
 		r2_prior(beta, std(m.x), m.r2_mean) + induced_dirichlet_lpdf(c, ones(3), mean(m.x) * beta) +
 			sum(ordered_logistic_lpmf.(m.y, m.x .* beta, Ref(c)))
 	end
+	t15_ordered = as((beta = asℝ, c1 = asℝ, d = asℝ₊))
 end;
 
 # ╔═╡ 32b2cd93-a834-4bcd-8d26-06234a22b328
@@ -254,7 +256,7 @@ function fit_ordered(d; seed=nothing)
 	data = (N=nrow(d), K=3, x=Float64.(d.value), y=d.vote, r2_mean=0.3)
 	post = let   # Stan used delta = 0.99
 		stages = default_warmup_stages(; stepsize_adaptation = DualAveraging(δ = 0.99))
-		p = posterior_df(dhmc_sample(Ordered(data.x, data.y, data.r2_mean), as((beta = asℝ, c1 = asℝ, d = asℝ₊));
+		p = posterior_df(dhmc_sample(Ordered(data.x, data.y, data.r2_mean), t15_ordered;
 			rng = Xoshiro(something(seed, 1)), warmup_stages = stages))
 		p[!, "c.1"] = p.c1
 		p[!, "c.2"] = p.c1 .+ p.d
@@ -343,6 +345,21 @@ model {
 	y ~ bernoulli_logit(a + b * x);
 }";
 
+# ╔═╡ bb4bf4e9-f000-491c-860c-3fcbddc47e38
+begin
+	# stan15_logit: flat priors on a and b, so no terms for them
+	struct Logit
+		x::Vector{Float64}
+		y::Vector{Int}
+	end
+	function (m::Logit)(θ)
+		(; a, b) = θ
+		eta = a .+ b .* m.x
+		sum(m.y .* eta .- log1pexp.(eta))
+	end
+	t15_logit = as((a = asℝ, b = asℝ))
+end;
+
 # ╔═╡ 54120a4e-c5a0-4d41-9e4e-9fb31aef6edc
 stan15_robit = "
 data {
@@ -371,25 +388,18 @@ begin
 		lower = 2log(4 / (w * (w + abs(t)))) + log(2 + abs(t) / w) - log(4)   # log F(-|t|)
 		t <= 0 ? lower : log1mexp(lower)
 	end
-	
-	# The log likelihood of the robit (t errors with df = 4 and sd 1) or logit model;
-	# Pr(y = 0) = F(-eta) by symmetry
-	robit_logit_loglik(y, eta, robit) = robit ?
-		sum(ifelse.(y .== 1, logtcdf4.(eta ./ sqrt(2 / 4)), logtcdf4.(-eta ./ sqrt(2 / 4)))) :
-		sum(y .* eta .- log1pexp.(eta))
 
-	# stan15_logit and stan15_robit (df = 4): flat priors on a and b
-	struct LogitRobit
+	# stan15_robit with df = 4: flat priors on a and b, and t errors scaled to sd 1. Pr(y = 0) = F(-eta) by symmetry
+	struct Robit
 		x::Vector{Float64}
 		y::Vector{Int}
-		robit::Bool
 	end
-	function (m::LogitRobit)(θ)
+	function (m::Robit)(θ)
 		(; a, b) = θ
-		eta = a .+ b .* m.x
-		robit_logit_loglik(m.y, eta, m.robit)
+		eta = (a .+ b .* m.x) ./ sqrt(2 / 4)   # sqrt((df - 2) / df)
+		sum(ifelse.(m.y .== 1, logtcdf4.(eta), logtcdf4.(-eta)))
 	end
-	lr_draws(x, y, robit) = posterior_df(dhmc_sample(LogitRobit(x, y, robit), as((a = asℝ, b = asℝ)); rng = Xoshiro(1)))
+	t15_robit = as((a = asℝ, b = asℝ))
 end;
 
 # ╔═╡ fa60f992-fd99-400f-a9ed-ae095a757731
@@ -409,8 +419,8 @@ end;
 # ╔═╡ cec273ce-891b-458d-933e-ce58c20a0c3e
 robit_fits = map((contaminated = robit_data.y_contaminated, clean = robit_data.y)) do y
 	data = (N=length(y), x=robit_data.x, y=y, df=4)
-	l = lr_draws(data.x, data.y, false)
-	r = lr_draws(data.x, data.y, true)
+	l = posterior_df(dhmc_sample(Logit(data.x, data.y), t15_logit; rng = Xoshiro(1)))
+	r = posterior_df(dhmc_sample(Robit(data.x, data.y), t15_robit; rng = Xoshiro(1)))
 	(logit = (a = median(l.a), b = median(l.b)), robit = (a = median(r.a), b = median(r.b)),
 		data = data, logit_post = l, robit_post = r)
 end
@@ -520,6 +530,7 @@ end
 # ╠═9a94d75f-42e4-4d8c-a2bd-ed2062b918f2
 # ╟─7a2abf02-6e61-4c43-9fd2-8d8753937bb3
 # ╠═e54315c3-77b9-4ba1-869f-04b80baf9d3c
+# ╠═bb4bf4e9-f000-491c-860c-3fcbddc47e38
 # ╠═54120a4e-c5a0-4d41-9e4e-9fb31aef6edc
 # ╠═4ce86e26-ebb4-44a6-ba8b-e7f0a96640e0
 # ╟─fa60f992-fd99-400f-a9ed-ae095a757731

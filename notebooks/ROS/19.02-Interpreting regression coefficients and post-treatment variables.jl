@@ -99,11 +99,12 @@ begin
 			sum(logpdf.(Normal.(0, 2.5m.sy ./ m.sx), beta)) + logpdf(Exponential(m.sy), sigma)
 		lp + sum(logpdf.(Normal.(alpha .+ m.X * beta, sigma), m.y))
 	end
+	t_lm(K) = as((alpha = asℝ, beta = as(Vector, K), sigma = asℝ₊))
 end;
 
 # ╔═╡ d533011a-3a6b-4d2a-9d59-70ef649c4cb2
 function lm_draws(X, y; seed = nothing)
-	t = as((alpha = asℝ, beta = as(Vector, size(X, 2)), sigma = asℝ₊))
+	t = t_lm(size(X, 2))
 	post = posterior_df(dhmc_sample(LM(X, y), t; rng = Xoshiro(something(seed, 1))))
 	post
 end

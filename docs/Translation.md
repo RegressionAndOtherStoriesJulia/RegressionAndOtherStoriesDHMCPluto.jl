@@ -17,8 +17,11 @@ written on the constrained scale, exactly as in Stan.
 
 ## Layout of a notebook
 
-Each Stan model of the CmdStan notebook is shown as Stan code in a markdown
-cell, directly followed by the cell with its DynamicHMC model. The Stan
+Each Stan program of the CmdStan notebook is shown as a Stan string, directly
+followed by the cell with its DynamicHMC model, written out in full with the same
+parameter names and the priors as in Stan. Where one Stan program serves many
+fits, such as the regression with a predictor matrix `X` from chapter 10 on, one
+DynamicHMC model below it does the same. The Stan
 programs themselves are run at the end of the notebook with
 `compare_with_stan`, to compare the posteriors. These cells only run when
 `compare_stan` is `true` (the environment variable `ROS_STAN=true`, or set it
@@ -107,15 +110,18 @@ notebook.
 
 ## Families of models
 
-When several Stan models of a notebook differ only in their predictors, one
-struct can serve them all; see `Regression` in the support package, used from
-the 05.1 notebook on. Its predictors are a NamedTuple keyed by the name of
-their slope, and `transformation(m)` builds the matching transformation:
+From chapter 10 on, one Stan program fits all regressions of a notebook: the
+predictors are the columns of a matrix `X`, with rstanarm's default priors. Its
+translation has the same form. The struct holds `X` and `y`, the parameters are
+`alpha`, the vector `beta` and `sigma`, and the transformation is a function of
+the number of predictors:
 
 ```julia
-transformation(m::Regression) =
-    as(NamedTuple{(:a, keys(m.x)..., :sigma)}((asℝ, map(_ -> asℝ, values(m.x))..., asℝ₊)))
+t_lm(K) = as((alpha = asℝ, beta = as(Vector, K), sigma = asℝ₊))
 ```
+
+The model and its transformation are defined in the notebook, below the Stan
+program, not in the support package, so that the two can be read side by side.
 
 ## Quadratic approximation
 

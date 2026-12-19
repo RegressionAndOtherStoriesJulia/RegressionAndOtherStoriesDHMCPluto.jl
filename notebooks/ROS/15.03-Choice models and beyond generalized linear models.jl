@@ -92,11 +92,12 @@ begin
 		lp = logpdf(Normal(0, 2.5), alpha + m.mx' * beta) + sum(logpdf.(Normal.(m.beta_mu, m.beta_sd), beta))
 		lp + sum(m.y .* eta .- log1pexp.(eta))
 	end
+	t_logit(K) = as((alpha = asℝ, beta = as(Vector, K)))
 end;
 
 # ╔═╡ c57d1a6f-a940-4d05-875c-f520811486f8
 function logit_draws(data; seed = nothing)
-	t = as((alpha = asℝ, beta = as(Vector, size(data.X, 2))))
+	t = t_logit(size(data.X, 2))
 	m = Logit(data.X, data.y, data.beta_mu, data.beta_sd)
 	posterior_df(dhmc_sample(m, t; rng = Xoshiro(something(seed, 1))))
 end
@@ -172,11 +173,12 @@ begin
 			sum(logpdf.(Normal.(0, 2.5m.sy ./ m.sx), beta)) + logpdf(Exponential(m.sy), sigma)
 		lp + sum(logpdf.(Normal.(alpha .+ m.X * beta, sigma), m.y))
 	end
+	t_lm(K) = as((alpha = asℝ, beta = as(Vector, K), sigma = asℝ₊))
 end;
 
 # ╔═╡ e8109e55-11c5-455a-b064-c3976d5d1871
 function lm_draws(X, y; seed = nothing, log_lik = true)
-	t = as((alpha = asℝ, beta = as(Vector, size(X, 2)), sigma = asℝ₊))
+	t = t_lm(size(X, 2))
 	post = posterior_df(dhmc_sample(LM(X, y), t; rng = Xoshiro(something(seed, 1))))
 	if log_lik
 		B = Float64[post[s, "beta.$k"] for s in 1:nrow(post), k in 1:size(X, 2)]   # also for no predictors
@@ -266,11 +268,12 @@ begin
 		logpdf(Normal(0, 2.5), alpha + mean(m.x) * beta) + logpdf(Normal(0, 2.5 / std(m.x)), beta) +
 			sum(ifelse.(m.y .== 1, logcdf.(Normal(), eta), logccdf.(Normal(), eta)))
 	end
+	t15_probit = as((alpha = asℝ, beta = asℝ))
 end;
 
 # ╔═╡ 5b112b3c-f8b0-410c-9ce1-10a66677a684
 fit_probit_1 = let
-	post = posterior_df(dhmc_sample(Probit1(wells.dist100, wells.switch), as((alpha = asℝ, beta = asℝ)); rng = Xoshiro(2)))
+	post = posterior_df(dhmc_sample(Probit1(wells.dist100, wells.switch), t15_probit; rng = Xoshiro(2)))
 	(post = post, ms = model_summary(post, ["alpha", "beta"]))
 end;
 
@@ -445,13 +448,16 @@ begin
 		end
 		lp
 	end
+	t_count(K, nb) = nb ?
+		as((alpha = asℝ, beta = as(Vector, K), phi = asℝ₊)) :
+		as((alpha = asℝ, beta = as(Vector, K)))
 end;
 
 # ╔═╡ 667a40df-8390-4871-9f3f-b420ddb65165
 function count_draws(data; seed = nothing)
 	K = data.K
 	m = Count(data.X, data.y, data.log_exposure, data.nb == 1, data.beta_sd, vec(mean(data.X; dims = 1)))
-	t = data.nb == 1 ? as((alpha = asℝ, beta = as(Vector, K), phi = asℝ₊)) : as((alpha = asℝ, beta = as(Vector, K)))
+	t = t_count(K, data.nb == 1)
 	post = posterior_df(dhmc_sample(m, t; rng = Xoshiro(something(seed, 1))))
 	data.nb == 1 && rename!(post, "phi" => "phi.1")   # Stan's name of the one-element array
 	post
@@ -563,6 +569,7 @@ begin
 			sum(logpdf.(Normal(0, 1), gamma)) + logpdf(Gamma(0.01, 1 / 0.01), phi) +
 			sum(zinb_lpmf.(m.y, eta, zi, phi))
 	end
+	t_zinb(K) = as((alpha = asℝ, beta = as(Vector, K), alpha_zi = asℝ, gamma = as(Vector, K), phi = asℝ₊))
 end;
 
 # ╔═╡ 4687c0b0-cdb9-4988-9ba7-81d9b1ec0e1d
@@ -570,7 +577,7 @@ roach_zinb = let
 	xs = [:logp1_roach1, :treatment, :senior]
 	data = (N=nrow(roaches), K=3, X=Matrix{Float64}(roaches[:, xs]), y=roaches.y, log_exposure=log.(roaches.exposure2))
 	post = posterior_df(dhmc_sample(ZINB(data.X, data.y, data.log_exposure),
-		as((alpha = asℝ, beta = as(Vector, 3), alpha_zi = asℝ, gamma = as(Vector, 3), phi = asℝ₊)); rng = Xoshiro(6)))
+		t_zinb(data.K); rng = Xoshiro(6)))
 	pars = ["alpha"; "beta." .* string.(1:3); "alpha_zi"; "gamma." .* string.(1:3); "phi"]
 	# the generated quantities of stan15_zinb: log_lik and yrep (draws × observations)
 	B = Matrix(post[:, "beta." .* string.(1:3)])

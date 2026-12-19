@@ -379,22 +379,6 @@ model {
 }
 ";
 
-# ╔═╡ 20771b96-adb5-4fc9-9679-0a8d42f8f09a
-md"
-!!! note
-
-Aki Vehtari did not include a seed number in his code.
-"
-
-# ╔═╡ 675edafd-145c-43ac-aa3b-2c830b3645e1
-begin
-	Random.seed!(123)
-	n = 50
-	x = rand(Uniform(1, 5), n)
-	x_binary = [x[i] < 3 ? 0 : 1 for i in 1:n]
-	y = [rand(Normal(10 + 3x[i], 3), 1)[1] for i in 1:n]
-end;
-
 # ╔═╡ 3fb34dce-1b9d-4bdf-b94e-03a13fd09d30
 begin
 	struct M1_4_1
@@ -410,6 +394,22 @@ begin
 		lp + sum(logpdf.(Normal.(a[2] .+ b[2] .* m.x_binary, sigma[2]), m.y))
 	end
 	t1_4_1 = as((a = as(Vector, 2), b = as(Vector, 2), sigma = as(Vector, asℝ₊, 2)))
+end;
+
+# ╔═╡ 20771b96-adb5-4fc9-9679-0a8d42f8f09a
+md"
+!!! note
+
+Aki Vehtari did not include a seed number in his code.
+"
+
+# ╔═╡ 675edafd-145c-43ac-aa3b-2c830b3645e1
+begin
+	Random.seed!(123)
+	n = 50
+	x = rand(Uniform(1, 5), n)
+	x_binary = [x[i] < 3 ? 0 : 1 for i in 1:n]
+	y = [rand(Normal(10 + 3x[i], 3), 1)[1] for i in 1:n]
 end;
 
 # ╔═╡ 9de08818-c903-47e2-9d69-039a0d4cf5df
@@ -496,13 +496,6 @@ model {
 }
 ";
 
-# ╔═╡ 615aa9cb-e138-4ef5-917a-ceb3ab6235c1
-begin
-	n1 = 50
-	x1_4_2 = rand(Uniform(1, 5), n1)
-	y1_4_2 = [rand(Normal(5 + 30exp(-x1_4_2[i]), 2), 1)[1] for i in 1:n1]
-end;
-
 # ╔═╡ c9b6cfd3-7712-44a4-a029-80318255c84c
 begin
 	struct M1_4_2
@@ -517,6 +510,13 @@ begin
 		lp + sum(logpdf.(Normal.(a[1] .+ b .* m.x, sigma[1]), m.y))
 	end
 	t1_4_2 = as((a = as(Vector, 2), b = asℝ, b_exp = asℝ, sigma = as(Vector, asℝ₊, 2)))
+end;
+
+# ╔═╡ 615aa9cb-e138-4ef5-917a-ceb3ab6235c1
+begin
+	n1 = 50
+	x1_4_2 = rand(Uniform(1, 5), n1)
+	y1_4_2 = [rand(Normal(5 + 30exp(-x1_4_2[i]), 2), 1)[1] for i in 1:n1]
 end;
 
 # ╔═╡ ae62dc0a-da40-4be5-ac3f-e5b92d703062
@@ -813,9 +813,9 @@ end
 # ╟─783df69c-5368-4a9e-aabf-a46895712289
 # ╟─8f61506c-bccf-4614-b2ae-ce6379f71da7
 # ╠═df82425a-4cf6-4b6d-9421-f8a5b59c4230
+# ╠═3fb34dce-1b9d-4bdf-b94e-03a13fd09d30
 # ╟─20771b96-adb5-4fc9-9679-0a8d42f8f09a
 # ╠═675edafd-145c-43ac-aa3b-2c830b3645e1
-# ╠═3fb34dce-1b9d-4bdf-b94e-03a13fd09d30
 # ╠═9de08818-c903-47e2-9d69-039a0d4cf5df
 # ╟─adb8c432-07ef-4844-a75f-c48dffc8746f
 # ╟─efc0e0d6-5d4a-43af-8077-d793caf3a4b4
@@ -827,8 +827,8 @@ end
 # ╠═55405cd5-9727-4d64-9994-170007f9ad1b
 # ╠═e5f22961-b531-4519-bfb0-a8196d77ba6c
 # ╠═7d7feaf5-1b91-4293-a03d-2598168d0439
-# ╠═615aa9cb-e138-4ef5-917a-ceb3ab6235c1
 # ╠═c9b6cfd3-7712-44a4-a029-80318255c84c
+# ╠═615aa9cb-e138-4ef5-917a-ceb3ab6235c1
 # ╠═ae62dc0a-da40-4be5-ac3f-e5b92d703062
 # ╠═9d1a2f40-e10b-47bc-b5db-5bd8ba6f66e3
 # ╠═eaed7d4a-f897-4008-ba9e-c61353c28410

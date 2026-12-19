@@ -98,11 +98,12 @@ begin
 			sum(logpdf.(Normal.(0, 2.5m.sy ./ m.sx), beta)) + logpdf(Exponential(m.sy), sigma)
 		lp + sum(logpdf.(Normal.(alpha .+ m.X * beta, sigma), m.y))
 	end
+	t_lm(K) = as((alpha = asℝ, beta = as(Vector, K), sigma = asℝ₊))
 end;
 
 # ╔═╡ 10798774-6b7e-451b-bbcb-c425eb1e161c
 function lm_draws(X, y; seed = nothing, log_lik = true)
-	t = as((alpha = asℝ, beta = as(Vector, size(X, 2)), sigma = asℝ₊))
+	t = t_lm(size(X, 2))
 	post = posterior_df(dhmc_sample(LM(X, y), t; rng = Xoshiro(something(seed, 1))))
 	if log_lik
 		B = Float64[post[s, "beta.$k"] for s in 1:nrow(post), k in 1:size(X, 2)]   # also for no predictors
