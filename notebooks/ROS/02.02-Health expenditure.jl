@@ -15,7 +15,7 @@ begin
 	using CairoMakie
 	using AlgebraOfGraphics
 
-	using RegressionAndOtherStoriesDHMCPlutoSupport
+	using RegressionAndOtherStories, DynamicHMC, TransformVariables
 end
 
 # ╔═╡ 816ea79a-1d47-46ba-9c85-f1d9860e6c55

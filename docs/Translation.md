@@ -26,7 +26,7 @@ programs themselves are run at the end of the notebook with
 `compare_with_stan`, to compare the posteriors. These cells only run when
 `compare_stan` is `true` (the environment variable `ROS_STAN=true`, or set it
 in its cell); only then is CmdStan.jl loaded (`using CmdStan`, which also
-loads the CmdStan extension of the support package). This project doesn't
+loads RegressionAndOtherStories.jl's CmdStan extension). This project doesn't
 depend on CmdStan.jl: it comes from the default environment, which Julia
 stacks on the project's environment. The notebook ends with
 `stan_timing`, the elapsed times of both runs:
@@ -53,7 +53,7 @@ stacks on the project's environment. The notebook ends with
 | `y ~ categorical_logit(s);` | `sum(k -> categorical_logit_lpmf(k, s), y)` |
 
 `binomial_logit_lpmf`, `poisson_log_lpmf` and `categorical_logit_lpmf` come with
-RegressionAndOtherStories.jl (through the support package). They work on the scale of the linear predictor, as Stan's functions do. Do not
+RegressionAndOtherStories.jl. They work on the scale of the linear predictor, as Stan's functions do. Do not
 use `logpdf(Binomial(n, logistic(eta)), k)` instead: during warmup `logistic(eta)` can
 round to exactly 1 and `Binomial` then throws an error.
 
@@ -121,7 +121,7 @@ t_lm(K) = as((alpha = asℝ, beta = as(Vector, K), sigma = asℝ₊))
 ```
 
 The model and its transformation are defined in the notebook, below the Stan
-program, not in the support package, so that the two can be read side by side.
+program, not in RegressionAndOtherStories.jl, so that the two can be read side by side.
 
 ## Quadratic approximation
 
