@@ -22,7 +22,7 @@ begin
 	using CairoMakie
 
 	# Common data files and functions
-	using RegressionAndOtherStoriesDHMCPlutoSupport
+	using RegressionAndOtherStories, DynamicHMC, TransformVariables
 end
 
 # ╔═╡ ab333c5f-fdec-4cfc-bb03-f93510550617

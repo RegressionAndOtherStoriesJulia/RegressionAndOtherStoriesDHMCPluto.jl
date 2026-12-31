@@ -15,7 +15,7 @@ begin
 	using GLM
 	using CairoMakie
 	# Support functions, ROS data and DynamicHMC.jl
-	using RegressionAndOtherStoriesDHMCPlutoSupport
+	using RegressionAndOtherStories, DynamicHMC, TransformVariables
 end
 
 # ╔═╡ 6e0a2cee-9589-4bca-bbf7-a229309069cf

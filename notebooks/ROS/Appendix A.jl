@@ -17,7 +17,7 @@ begin
 
 	using CairoMakie
 	
-	using RegressionAndOtherStoriesDHMCPlutoSupport
+	using RegressionAndOtherStories, DynamicHMC, TransformVariables
 end
 
 # ╔═╡ b9f119cd-4a71-490b-8d1c-95a9fea11aa5
